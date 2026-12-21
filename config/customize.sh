@@ -5,7 +5,7 @@ set -e
 # 安装 feeds → 执行本脚本 → make defconfig → 编译
 
 CONFIG_FILE="package/base-files/files/bin/config_generate"
-LUCIMK="feeds/luci/collections/luci/Makefile"
+LUCIMK="feeds/luci/collections/luci-light/Makefile"
 
 SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
@@ -38,6 +38,7 @@ echo "✅ 自有 luci-app-temp-status 文件检查完成"
 
 # -------- 固定使用 MT7925 20260605 Wi-Fi 固件 --------
 
+if [ "${STOCK_WIFI:-false}" != true ]; then
 MT7925_FW_COMMIT="bd1c66cf"
 MT7925_FW_BASE="https://kernel.googlesource.com/pub/scm/linux/kernel/git/firmware/linux-firmware/+/${MT7925_FW_COMMIT}/mediatek/mt7925"
 MT7925_FW_DEST="files/lib/firmware/mediatek/mt7925"
@@ -69,6 +70,8 @@ done
 
 echo "✅ MT7925 20260605 Wi-Fi 固件已写入镜像覆盖目录"
 
+
+fi
 
 # -------- 内置 Momo 规则集 --------
 
@@ -133,6 +136,11 @@ else
         "$CONFIG_FILE"
 fi
 
+# config_generate runs before uci-defaults. Never mark a restored installation.
+grep -Fq 'touch /etc/config/network' "$CONFIG_FILE"
+sed -i '/touch \/etc\/config\/network/i\    if [ ! -s /etc/config/system ]; then touch /tmp/openwrt-build-fresh; fi' "$CONFIG_FILE"
+
+grep -q 'luci-theme-bootstrap' "$LUCIMK" || { echo "Review LuCI theme dependency"; exit 1; }
 if [ -f "$LUCIMK" ]; then
     sed -i 's/luci-theme-bootstrap/luci-theme-footstrap/g' "$LUCIMK"
 fi
@@ -168,6 +176,7 @@ mkdir -p files/etc/uci-defaults
 
 cat > files/etc/uci-defaults/99-dhcp-sequential <<'EOF'
 #!/bin/sh
+[ -f /tmp/openwrt-build-fresh ] || exit 0
 uci set dhcp.lan.start='10'
 uci set dhcp.lan.limit='150'
 uci set dhcp.@dnsmasq[0].sequential_ip='1'
@@ -242,6 +251,7 @@ echo "✅ 网络初始化脚本写入完成：eth1 为 WAN，其余实体 eth �
 
 cat > files/etc/uci-defaults/99-footstrap-temp <<'EOF'
 #!/bin/sh
+[ -f /tmp/openwrt-build-fresh ] || exit 0
 set -e
 
 uci set luci.main.mediaurlbase='/luci-static/footstrap'
@@ -336,8 +346,9 @@ fi
 # 首次启动时再关闭服务自启，避免仅修改配置但服务仍被启动。
 cat > files/etc/uci-defaults/99-disable-proxy-autostart <<'EOF'
 #!/bin/sh
+[ -f /tmp/openwrt-build-fresh ] || exit 0
 
-for service in nikki passwall; do
+for service in nikki passwall go2rtc; do
     if [ -x "/etc/init.d/$service" ]; then
         "/etc/init.d/$service" disable
         "/etc/init.d/$service" stop
