@@ -9,7 +9,11 @@ fi
 cd openwrt
 
 echo "Updating feeds (First Pass)..."
-./scripts/feeds update -a || true
+for attempt in 1 2 3; do
+  if ./scripts/feeds update -a; then break; fi
+  if [ "$attempt" = 3 ]; then echo "Feed update failed"; exit 1; fi
+  sleep $((attempt * 10))
+done
 
 echo ">>> 正在精准清理导致冲突的核心包 (保留 yq 等基础工具)..."
 
@@ -20,7 +24,7 @@ for pkg in $CONFLICT_PKGS; do
 done
 
 echo "Updating feeds (Final Pass)..."
-./scripts/feeds update -a
+./scripts/feeds update -a -i
 
 # =======================================================
 # 新增：修复 Github Actions 浅克隆导致 Momo/Nikki/Passwall 版本号丢失的问题
