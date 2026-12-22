@@ -36,40 +36,17 @@ done
 echo "✅ 自有 luci-app-temp-status 文件检查完成"
 
 
-# -------- 固定使用 MT7925 20261126 Wi-Fi 固件 --------
-
+# -------- MT7925 Wi-Fi：使用本次检查时锁定的上游文件 --------
 if [ "${STOCK_WIFI:-false}" != true ]; then
-MT7925_FW_COMMIT="26ac0cc5cb4645912adc16379c102e5acc51b30b"
-MT7925_FW_BASE="https://raw.githubusercontent.com/openwrt/mt76/${MT7925_FW_COMMIT}/firmware/mt7925"
-MT7925_FW_DEST="files/lib/firmware/mediatek/mt7925"
-
-mkdir -p "$MT7925_FW_DEST"
-
-for firmware in \
-    WIFI_MT7925_PATCH_MCU_1_1_hdr.bin \
-    WIFI_RAM_CODE_MT7925_1_1.bin
-do
-    wget -q --tries=3 --timeout=30 -O "${MT7925_FW_DEST}/${firmware}" "${MT7925_FW_BASE}/${firmware}"
-
-    if [ ! -s "${MT7925_FW_DEST}/${firmware}" ]; then
-        echo "❌ MT7925 固件下载失败：${firmware}"
-        exit 1
+    src="${RUNNER_TEMP:-$REPO_ROOT/.build}/mt7925"
+    if [ -z "${MT7925_REV:-}" ]; then
+        MT7925_REV=$(python3 "$REPO_ROOT/scripts/mt7925.py" "$src")
     fi
-done
-
-(
-    cd "$MT7925_FW_DEST"
-
-    echo "c880a125a2928087fe3ac8a57798aff22a26ea2c57cf55f8c8cea4f1410354e5  WIFI_MT7925_PATCH_MCU_1_1_hdr.bin" |
-        sha256sum -c -
-
-    echo "0b18eb5185c7b38e8a928fa49829c9df5e06a8a6c42d8a8c9773379975a03da1  WIFI_RAM_CODE_MT7925_1_1.bin" |
-        sha256sum -c -
-)
-
-echo "✅ MT7925 20261126 Wi-Fi 固件已写入镜像覆盖目录"
-
-
+    dest=files/lib/firmware/mediatek/mt7925
+    mkdir -p "$dest"
+    install -m 0644 "$src/WIFI_MT7925_PATCH_MCU_1_1_hdr.bin" "$src/WIFI_RAM_CODE_MT7925_1_1.bin" "$dest/"
+    (cd "$dest" && sha256sum -c "$src/sha256sums")
+    echo "MT7925 Wi-Fi: $MT7925_REV"
 fi
 
 # -------- 内置 Momo 规则集 --------
