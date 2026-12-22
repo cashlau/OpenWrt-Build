@@ -62,7 +62,7 @@ Fork 本仓库 → 修改配置 → 打开 **Actions** → **Run workflow** → 
 - 默认保留已校验的 MT7925 Wi-Fi 固件。stock_wifi 可测试上游 mt76 自带固件。
 - 包含 go2rtc、µStreamer、v4l-utils、USB 音频与 HID 驱动。全新安装默认禁用 go2rtc 自启动。
 - 保留网络或系统配置升级时跳过本项目的 DHCP、主题及代理服务初始化。升级前仍请备份配置和自定义脚本。
-- 可在镜像目录执行 `sha256sum -c sha256sums` 校验镜像。附件包含软件清单、构建配置及源代码版本记录。
+- Release 和测试附件仅提供 `openwrt-x86-64-generic-squashfs-combined-efi.img.gz`。
 
 ### 注意事项
 
