@@ -1,9 +1,6 @@
 name: OpenWrt x86_64 Build
 
 on:
-  push:
-    branches: [main]
-    paths: [".github/workflows/OpenWrt-Build.yml"]
   workflow_dispatch:
     inputs:
       version:
@@ -22,34 +19,7 @@ on:
     - cron: '0 0 * * 3'
 
 jobs:
-  recover:
-    if: github.event_name == 'push'
-    runs-on: ubuntu-latest
-    permissions:
-      actions: read
-      contents: write
-    steps:
-      - name: Verify and publish existing build 274
-        env:
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: cashlau/OpenWrt-Build
-        run: |
-          set -euo pipefail
-          gh api repos/cashlau/OpenWrt-Build/actions/artifacts/17477803144/zip > build.zip
-          echo 'd950b441f3d2b14cf980be6e95afab818c459c6a79ec6561e91a18f45e46959f  build.zip' | sha256sum -c -
-          mkdir firmware
-          cd firmware
-          unzip -j ../build.zip
-          sha256sum -c sha256sums
-          sleep 25
-          gh release create v25.12.7 --target main --title 'OpenWrt x86_64 v25.12.7' --notes 'Build #274 (source a956a1bfff1db885814762cde882975b2763157f) · Official OpenWrt MT7925 Wi-Fi firmware · https://github.com/cashlau/OpenWrt-Build/actions/runs/50878908959' *.img.gz *.manifest *.buildinfo sha256sums source-revisions.txt
-          echo v25.12.7 > ../last_build_version.txt
-      - uses: actions/cache/save@v6
-        with:
-          path: last_build_version.txt
-          key: last-build-version-${{ github.run_id }}-${{ github.run_attempt }}
   build:
-    if: github.event_name != 'push'
     runs-on: ubuntu-26.04
 
     steps:
