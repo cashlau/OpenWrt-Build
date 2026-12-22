@@ -58,7 +58,7 @@ Fork 本仓库 → 修改配置 → 打开 **Actions** → **Run workflow** → 
 
 ### 构建与升级
 
-- 手动运行时留空版本且不勾选 stock_wifi 会发布正式版。指定版本（例如 v25.12.7）或勾选 stock_wifi 时仅上传 Actions 测试附件，不更新 Release 和版本缓存。
+- 手动构建默认发布 Release，指定版本或勾选 stock_wifi 均可发布。只有勾选「仅测试，不发布 Release」时才只上传 Actions 附件。旧版本不会替换最新版本标记或更新定时构建缓存。
 - 默认保留已校验的 MT7925 Wi-Fi 固件。stock_wifi 可测试上游 mt76 自带固件。
 - 包含 go2rtc、µStreamer、v4l-utils、USB 音频与 HID 驱动。全新安装默认禁用 go2rtc 自启动。
 - 保留网络或系统配置升级时跳过本项目的 DHCP、主题及代理服务初始化。升级前仍请备份配置和自定义脚本。
