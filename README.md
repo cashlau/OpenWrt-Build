@@ -15,14 +15,14 @@
 
 ### 主要功能
 
-- 自动拉取 OpenWrt 官方25.12 系列最新正式版源码并使用 GitHub Actions 编译
+- 自动拉取 OpenWrt 官方最新正式版源码并使用 GitHub Actions 编译
 - 默认采用 **OpenWrt 官方 LuCI Footstrap 主题**，支持响应式布局、浅色/深色模式及个性化外观设置
 - 集成 **官方 LuCI Dashboard 仪表盘**，支持实时监控图表与自定义布局
 - 默认支持 **简体中文、正體中文、English、Русский**
 - 默认使用 **PPPoE 拨号**，多网口设备默认将 **eth1** 设为 WAN，其余实体网口作为 LAN；不满足条件时保留 OpenWrt 默认网络配置
 - 支持 **Intel X710 万兆光网卡**
 - 支持查看 CPU、NVMe、芯片组及部分无线网卡温度
-- 每周三自动检查 25.12 系列新版本，有更新时编译
+- 每周三北京时间 08:00 检查 OpenWrt 正式版标签和 MT7925 固件提交，任一更新即编译。自动跟踪跨系列正式版，排除 RC 和 Snapshot。
 - 支持自行 Fork、修改插件及编译配置
 
 ### 默认插件
@@ -59,7 +59,7 @@ Fork 本仓库 → 修改配置 → 打开 **Actions** → **Run workflow** → 
 ### 构建与升级
 
 - 手动构建默认发布 Release，指定版本或勾选 stock_wifi 均可发布。只有勾选「仅测试，不发布 Release」时才只上传 Actions 附件。旧版本不会替换最新版本标记或更新定时构建缓存。
-- 默认保留已校验的 MT7925 Wi-Fi 固件。stock_wifi 可测试上游 mt76 自带固件。
+- 默认从 openwrt/mt76 获取 MT7925 目录最新提交，校验 Git 对象和文件大小，写入镜像前复核 SHA-256。勾选 stock_wifi 使用所选 OpenWrt 自带固件。下一次定时构建仍跟踪 mt76 上游。
 - 包含 go2rtc、µStreamer、v4l-utils、USB 音频与 HID 驱动。全新安装默认禁用 go2rtc 自启动。
 - 保留网络或系统配置升级时跳过本项目的 DHCP、主题及代理服务初始化。升级前仍请备份配置和自定义脚本。
 - Release 和测试附件仅提供 `openwrt-x86-64-generic-squashfs-combined-efi.img.gz`。
