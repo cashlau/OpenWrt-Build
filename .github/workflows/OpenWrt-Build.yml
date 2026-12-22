@@ -1,21 +1,54 @@
 name: OpenWrt x86_64 Build
 
 on:
+  push:
+    branches: [main]
+    paths: [".github/workflows/OpenWrt-Build.yml"]
   workflow_dispatch:
     inputs:
       version:
-        description: '测试构建（仅上传 Actions），可选版本，例如 v25.12.7，留空自动选择 25.12 最新正式版'
+        description: '可选版本，例如 v25.12.7，留空自动选择 25.12 最新正式版'
         type: string
         required: false
       stock_wifi:
         description: '使用官方 MT7925 Wi-Fi 固件，跳过自定义覆盖'
         type: boolean
         default: false
+      test_only:
+        description: '仅测试，不发布 Release'
+        type: boolean
+        default: false
   schedule:
     - cron: '0 0 * * 3'
 
 jobs:
+  recover:
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      contents: write
+    steps:
+      - name: Verify and publish existing build 274
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: cashlau/OpenWrt-Build
+        run: |
+          set -euo pipefail
+          gh api repos/cashlau/OpenWrt-Build/actions/artifacts/17477803144/zip > build.zip
+          echo 'd950b441f3d2b14cf980be6e95afab818c459c6a79ec6561e91a18f45e46959f  build.zip' | sha256sum -c -
+          mkdir firmware
+          cd firmware
+          unzip -j ../build.zip
+          sha256sum -c sha256sums
+          gh release create v25.12.7 --target a956a1bfff1db885814762cde882975b2763157f --title 'OpenWrt x86_64 v25.12.7' --notes 'Build #274 · Official OpenWrt MT7925 Wi-Fi firmware · https://github.com/cashlau/OpenWrt-Build/actions/runs/50878908959' *.img.gz *.manifest *.buildinfo sha256sums source-revisions.txt
+          echo v25.12.7 > ../last_build_version.txt
+      - uses: actions/cache/save@v6
+        with:
+          path: last_build_version.txt
+          key: last-build-version-${{ github.run_id }}-${{ github.run_attempt }}
   build:
+    if: github.event_name != 'push'
     runs-on: ubuntu-26.04
 
     steps:
@@ -190,8 +223,8 @@ jobs:
           echo "time=$(TZ=Asia/Taipei date '+%Y-%m-%d %H:%M:%S')" >> "$GITHUB_OUTPUT"
 
       - name: Upload manual test build
-        if: inputs.version || inputs.stock_wifi
-        uses: actions/upload-artifact@v4
+        if: inputs.test_only
+        uses: actions/upload-artifact@v7
         with:
           name: test-${{ steps.get_latest_tag.outputs.latest_tag }}
           path: |
@@ -199,7 +232,7 @@ jobs:
             openwrt/release-info/*
 
       - name: Create GitHub Release and upload firmware
-        if: steps.compare.outputs.should_build == 'true' && !inputs.version && !inputs.stock_wifi
+        if: steps.compare.outputs.should_build == 'true' && !inputs.test_only
         uses: ncipollo/release-action@v1
         with:
           token: ${{ secrets.IGH_TOKEN }}
@@ -212,20 +245,21 @@ jobs:
             🐧 构建环境：Ubuntu 26.04
             🔗 上游源码：https://github.com/openwrt/openwrt/tree/${{ steps.get_latest_tag.outputs.latest_tag }}
           artifacts: "openwrt/bin/targets/x86/64/*.img.gz,openwrt/release-info/*"
-          makeLatest: true
+            MT7925 Wi-Fi: ${{ inputs.stock_wifi && 'OpenWrt' || 'custom' }}
+          makeLatest: ${{ steps.get_latest_tag.outputs.current == 'true' }}
           allowUpdates: true
           replacesArtifacts: true
           artifactErrorsFailBuild: true
 
       - name: Save latest built version to file
-        if: steps.compare.outputs.should_build == 'true' && !inputs.version && !inputs.stock_wifi
+        if: steps.compare.outputs.should_build == 'true' && !inputs.test_only && steps.get_latest_tag.outputs.current == 'true'
         env:
           LATEST_TAG: ${{ steps.get_latest_tag.outputs.latest_tag }}
         run: |
           printf '%s\n' "$LATEST_TAG" > last_build_version.txt
 
       - name: Save last built version cache
-        if: steps.compare.outputs.should_build == 'true' && !inputs.version && !inputs.stock_wifi
+        if: steps.compare.outputs.should_build == 'true' && !inputs.test_only && steps.get_latest_tag.outputs.current == 'true'
         uses: actions/cache/save@v6
         with:
           path: last_build_version.txt
