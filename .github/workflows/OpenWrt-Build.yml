@@ -1,9 +1,6 @@
 name: OpenWrt x86_64 Build
 
 on:
-  push:
-    branches: [main]
-    paths: [".github/workflows/OpenWrt-Build.yml"]
   workflow_dispatch:
     inputs:
       version:
@@ -22,26 +19,7 @@ on:
     - cron: '0 0 * * 3'
 
 jobs:
-  update-assets:
-    if: github.event_name == 'push'
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-    steps:
-      - name: Keep only the verified EFI image in v25.12.7
-        env:
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: cashlau/OpenWrt-Build
-        run: |
-          set -euo pipefail
-          image=openwrt-x86-64-generic-squashfs-combined-efi.img.gz
-          gh release download v25.12.7 -p "$image"
-          echo "003b982c35f20812fb66b554c833fa038d562dbbbd9057f1f4408a0691d720a3  $image" | sha256sum -c -
-          for asset in config.buildinfo feeds.buildinfo openwrt-x86-64-generic-squashfs-rootfs.img.gz openwrt-x86-64-generic.manifest sha256sums source-revisions.txt version.buildinfo; do
-            gh release delete-asset v25.12.7 "$asset" -y
-          done
   build:
-    if: github.event_name != 'push'
     runs-on: ubuntu-26.04
 
     steps:
