@@ -13,14 +13,8 @@ config)
     ;;
 release)
     target=bin/targets/x86/64
-    mkdir -p release-info
-    cp "$target"/*.manifest "$target"/{config,feeds,version}.buildinfo release-info/
-    (cd "$target" && sha256sum -- *.img.gz) > release-info/sha256sums
-    for dir in . feeds/* package/* feeds/packages/lang/golang; do
-        [ -d "$dir/.git" ] || continue
-        rev=$(git -C "$dir" rev-parse HEAD)
-        printf '%s %s\n' "$rev" "$dir"
-    done > release-info/source-revisions.txt
+    image=openwrt-x86-64-generic-squashfs-combined-efi.img.gz
+    test -s "$target/$image"
     ;;
 *) exit 2 ;;
 esac
