@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: '可选版本，例如 v25.12.7，留空自动选择 25.12 最新正式版'
+        description: '可选版本，例如 v25.12.7，留空自动选择最新正式版'
         type: string
         required: false
       stock_wifi:
@@ -47,6 +47,8 @@ jobs:
       - name: Get latest OpenWrt stable release tag
         id: get_latest_tag
         env:
+          GH_TOKEN: ${{ github.token }}
+          STOCK_WIFI: ${{ inputs.stock_wifi }}
           REQUESTED: ${{ inputs.version }}
         run: bash scripts/select-version.sh
 
@@ -54,7 +56,7 @@ jobs:
         id: compare
         env:
           EVENT_NAME: ${{ github.event_name }}
-          LATEST_TAG: ${{ steps.get_latest_tag.outputs.latest_tag }}
+          LATEST_TAG: ${{ steps.get_latest_tag.outputs.build_key }}
         run: |
           if [ -f last_build_version.txt ]; then
             LAST_VER=$(cat last_build_version.txt)
@@ -148,7 +150,7 @@ jobs:
           done
 
           cp ../config/.config .config
-          STOCK_WIFI="${{ inputs.stock_wifi }}" bash ../config/customize.sh
+          MT7925_REV="${{ steps.get_latest_tag.outputs.wifi }}" STOCK_WIFI="${{ inputs.stock_wifi }}" bash ../config/customize.sh
 
           while IFS= read -r package; do
             [ -n "$package" ] || continue
@@ -214,7 +216,7 @@ jobs:
             📅 构建时间：${{ steps.buildtime.outputs.time }}（Asia/Taipei）
             🐧 构建环境：Ubuntu 26.04
             🔗 上游源码：https://github.com/openwrt/openwrt/tree/${{ steps.get_latest_tag.outputs.latest_tag }}
-            MT7925 Wi-Fi: ${{ inputs.stock_wifi && 'OpenWrt' || 'custom' }}
+            MT7925 Wi-Fi: ${{ steps.get_latest_tag.outputs.wifi }}
           artifacts: "openwrt/bin/targets/x86/64/openwrt-x86-64-generic-squashfs-combined-efi.img.gz"
           makeLatest: ${{ steps.get_latest_tag.outputs.current == 'true' }}
           allowUpdates: true
@@ -224,7 +226,7 @@ jobs:
       - name: Save latest built version to file
         if: steps.compare.outputs.should_build == 'true' && !inputs.test_only && steps.get_latest_tag.outputs.current == 'true'
         env:
-          LATEST_TAG: ${{ steps.get_latest_tag.outputs.latest_tag }}
+          LATEST_TAG: ${{ steps.get_latest_tag.outputs.build_key }}
         run: |
           printf '%s\n' "$LATEST_TAG" > last_build_version.txt
 
