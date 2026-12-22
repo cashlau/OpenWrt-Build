@@ -4,8 +4,6 @@ REQUESTED="${REQUESTED:-}"
 if [ -n "$REQUESTED" ]; then
   [[ "$REQUESTED" =~ ^v25\.12\.[0-9]+$ ]] || { echo "Invalid 25.12 tag"; exit 1; }
   git ls-remote --exit-code --refs https://github.com/openwrt/openwrt.git "refs/tags/$REQUESTED"
-  echo "latest_tag=$REQUESTED" >> "$GITHUB_OUTPUT"
-  exit 0
 fi
 TAG=$(git ls-remote --tags --refs https://github.com/openwrt/openwrt.git \
   | awk -F/ '{print $NF}' \
@@ -19,4 +17,5 @@ if [ -z "$TAG" ]; then
 fi
 
 echo "Latest stable release: $TAG"
-echo "latest_tag=$TAG" >> "$GITHUB_OUTPUT"
+[ "${REQUESTED:-$TAG}" = "$TAG" ] && echo "current=true" >> "$GITHUB_OUTPUT"
+echo "latest_tag=${REQUESTED:-$TAG}" >> "$GITHUB_OUTPUT"
